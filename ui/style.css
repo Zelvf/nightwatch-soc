@@ -1530,3 +1530,133 @@ form .muted {
     grid-column: 1/-1;
   }
 }
+
+.subtabs,
+.subtabs .line,
+.scopehead {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.subtabs > button.link {
+  padding-block: 8px;
+}
+.trace .scopehead {
+  margin-top: 22px;
+  row-gap: 8px;
+}
+.pairlist,
+.accountrows {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0c1621;
+  overflow: auto;
+}
+.pairhead,
+.pair summary,
+.activityrow {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 78px 78px 16px;
+  gap: 7px;
+  padding: 9px 13px;
+  font-size: 13px;
+}
+.pair summary,
+.activityrow + .activityrow {
+  border-top: 1px solid var(--line);
+}
+.pair summary > span:first-child {
+  font-weight: 560;
+}
+.pair summary:hover,
+.pair[open] summary {
+  background: #162536;
+}
+.pairhead,
+.activityrow:first-child {
+  font-size: 12px;
+  background: #192635;
+  color: var(--sub);
+}
+.pair summary > span + span,
+.pair summary svg {
+  color: #b7c7d7;
+}
+.pair summary small {
+  font-size: 12px;
+  color: var(--sub);
+  font-weight: 400;
+  display: inline-block;
+  margin-left: 6px;
+}
+.pairlinks {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 18px;
+  align-items: center;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  color: #becddd;
+}
+.eventref {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  overflow-wrap: anywhere;
+  color: var(--mint);
+  font: 12px var(--mono);
+}
+.eventref:hover {
+  text-decoration: underline;
+}
+.activityrow {
+  grid-template-columns: minmax(108px, 1fr) repeat(5, minmax(60px, 0.5fr));
+  min-width: 480px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.activityrow span:not(:first-child) {
+  text-align: right;
+}
+.accountrows {
+  max-height: 215px;
+}
+.trace .tracefoot {
+  color: var(--quiet);
+  font-size: 12px;
+  margin-block: 10px 0;
+}
+@media (max-width: 610px) {
+  .trace .pairhead,
+  .trace .pair summary {
+    grid-template-columns: 1fr 57px 57px 13px;
+    gap: 3px;
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .pairlinks {
+    grid-template-columns: 1fr;
+    gap: 5px;
+    padding-inline: 10px;
+  }
+  .pairlinks button + span + button {
+    margin-top: 5px;
+  }
+  .subtabs .line {
+    column-gap: 12px;
+  }
+  .trace .pair summary small {
+    margin-left: 0;
+    display: block;
+  }
+  .activityrow {
+    grid-template-columns: minmax(65px, 1fr) 52px 46px 31px 43px 30px;
+    min-width: 292px;
+    gap: 2px;
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+  .activityrow:first-child {
+    font-size: 10px;
+  }
+}

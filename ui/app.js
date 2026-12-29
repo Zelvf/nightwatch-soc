@@ -1,7 +1,9 @@
 "use strict";
 
 const $ = (selector) => document.querySelector(selector);
-const { events, cases, days, version } = JSON.parse($("#shift").textContent);
+const { events, cases, days, version, sources, traces, reference_count } = JSON.parse(
+  $("#shift").textContent,
+);
 const byId = new Map(events.map((e) => [e.id, e]));
 const caseOf = new Map(cases.flatMap((c) => c.evidence.map((id) => [id, c])));
 const noteKey = "nightwatch.notes.v1." + version;
@@ -389,6 +391,83 @@ function appendIpContext(report, c) {
   }
 }
 
+const traceLabels = {
+  sign_ins: "Sign-ins from different IPs",
+  closest: "Closest activity across IPs",
+  export: "Sign-in to first flagged export",
+};
+const refLabels = { same: "Match", different: "Different", unknown: "Unknown" };
+
+function eventLink(id) {
+  const e = byId.get(id);
+  return `<button class="eventref" data-field="id" data-find="${esc(id)}" title="Inspect ${esc(id)}">${esc(id)} ${icon("link", 12)}</button><span>${t(e.ts)} · ${cap(e.action)} · ${e.source}</span>`;
+}
+function scopeFinding(c, source) {
+  const others = source.accounts.filter((a) => a.actor !== c.actor);
+  const withSuccess = others.filter((a) => a.successes > 0).length;
+  const note =
+    others.length === 0
+      ? "No other named account appears for this IP."
+      : `${withSuccess} of ${others.length} other named accounts recorded successful activity.`;
+  return note + (source.unnamed ? ` ${count(source.unnamed)} events lack an account label.` : "");
+}
+function tracePanel(c) {
+  const pairs = traces[c.id] || [];
+  const source = sources[c.source];
+  const identity = pairs
+    .map(
+      (pair) => `<details class="pair" ${pair.kind === "closest" ? "open" : ""}>
+    <summary><span>${traceLabels[pair.kind]} <small>${duration(pair.seconds)}</small></span><span>${refLabels[pair.device]}</span><span>${refLabels[pair.session]}</span>${icon("down", 14)}</summary>
+    <div class="pairlinks">${eventLink(pair.left)}${eventLink(pair.right)}</div></details>`,
+    )
+    .join("");
+  const actorRows = source.accounts
+    .map(
+      (a) => `<div class="activityrow"><strong>${esc(a.actor)}</strong>
+    <span>${a.rejections}</span><span>${a.logins}</span><span>${a.views}</span><span>${a.exports}</span><span>${a.events}</span></div>`,
+    )
+    .join("");
+  return `<div class="comparison trace">
+    <h3>${icon("user", 16)}Device and session checks</h3>
+    <p>${!pairs.length ? "No eligible event pair for this account in the case window." : reference_count === 0 ? "These logs have no device or session references. Timing alone cannot establish a match." : "Each result compares only the references on that pair. Unknown means at least one reference is missing."}</p>
+    ${pairs.length ? `<div class="pairlist"><div class="pairhead"><span>Event pair</span><span>Device</span><span>Session</span></div>${identity}</div>` : ""}
+    <div class="row scopehead"><h3>${icon("globe", 16)}Accounts on ${c.source}</h3>
+    <button class="link" data-field="source" data-find="${c.source}">See ${count(source.total)} event${source.total === 1 ? "" : "s"} ${icon("arrow", 14)}</button></div>
+    <p>${scopeFinding(c, source)}</p>
+    <div class="accountrows"><div class="activityrow"><span>Account</span><span>Rejected</span><span>Sign-ins</span><span>Views</span><span>Exports</span><span>Total</span></div>${actorRows}</div>
+    <p class="tracefoot">Full shift · All services · Rejected counts denied sign-ins. Sign-ins, views and exports count successful responses. Totals include all outcomes.</p>
+  </div>`;
+}
+
+function appendTrace(report, c) {
+  const pairs = traces[c.id] || [];
+  report.push("", "Device and session checks");
+  if (!pairs.length) report.push("No eligible pair.");
+  if (!reference_count) report.push("No device or session references are available.");
+  for (const pair of pairs) {
+    report.push(
+      `${traceLabels[pair.kind]}  /  ${duration(pair.seconds)}  /  Device ${refLabels[pair.device]}  /  Session ${refLabels[pair.session]}`,
+    );
+    for (const id of [pair.left, pair.right]) {
+      const e = byId.get(id);
+      report.push(`  ${id}  ${e.ts}  ${e.source}  ${e.action}`);
+    }
+  }
+  const source = sources[c.source];
+  report.push(
+    "",
+    `Full shift  /  ${c.source}  /  ${source.total} events across all services`,
+    scopeFinding(c, source),
+  );
+  for (const a of source.accounts.slice(0, 20)) {
+    report.push(
+      `  ${a.actor}  /  ${a.events} total  /  ${a.rejections} rejected sign-ins  /  ${a.successes} successful actions including ${a.logins} sign-ins, ${a.views} views, ${a.exports} exports`,
+    );
+  }
+  if (source.accounts.length > 20)
+    report.push("Showing the first 20 accounts. See Trace access for the complete list.");
+}
+
 function detail(c) {
   if (!c)
     return `<section class="card empty"><h2>${cases.length ? "No matching cases" : "No alerts detected"}</h2><p>${cases.length ? "Change the queue filter to see your cases." : "No rules matched the loaded exercise."}</p><button data-nav="log" class="btn">Browse events ${icon("arrow")}</button></section>`;
@@ -408,11 +487,11 @@ function detail(c) {
     ${note ? `<div class="notebox"><div class="line">${icon("check")}Decision recorded · ${labels[note.action]}</div><p>${esc(note.fact)}</p><p><b>Next check</b> &nbsp; ${esc(note.check)}</p></div>` : ""}
     <div class="row subtabs"><div class="line" role="group" aria-label="Case details">
       <button data-sub="timeline" aria-pressed="${sub === "timeline"}">Timeline</button>
-      ${c.service === "console" && c.actor ? `<button data-sub="ips" aria-pressed="${sub === "ips"}">Compare IPs</button>` : ""}
+      ${c.service === "console" && c.actor ? `<button data-sub="ips" aria-pressed="${sub === "ips"}">Compare IPs</button><button data-sub="trace" aria-pressed="${sub === "trace"}">Trace access</button>` : ""}
       <button data-sub="rule" aria-pressed="${sub === "rule"}">Detection rule</button>
       </div><button class="link" data-act="related">Related events ${icon("link", 14)}</button>
     </div>
-    ${sub === "timeline" ? caseTimeline(c) : sub === "ips" && c.actor ? ipPanel(c) : `<div class="rule"><h3>Why this was flagged</h3><p>${reasons[c.rule]}</p><p>Severity sets review priority. The rule cannot verify identity, permission or intent.</p><button class="link" data-act="evidence">Inspect ${c.evidence.length} matching event${c.evidence.length === 1 ? "" : "s"} ${icon("arrow")}</button></div>`}
+    ${sub === "timeline" ? caseTimeline(c) : sub === "ips" && c.actor ? ipPanel(c) : sub === "trace" && c.actor ? tracePanel(c) : `<div class="rule"><h3>Why this was flagged</h3><p>${reasons[c.rule]}</p><p>Severity sets review priority. The rule cannot verify identity, permission or intent.</p><button class="link" data-act="evidence">Inspect ${c.evidence.length} matching event${c.evidence.length === 1 ? "" : "s"} ${icon("arrow")}</button></div>`}
   </article>`;
 }
 function casesView() {
@@ -514,7 +593,7 @@ function brief() {
     `<p>You’re on duty for a fictional web service. Three logs cover the admin console, API and incoming webhook requests. Everything here is simulated.</p>
    <ol>
      <li><b>Start with the highest priority case.</b> Expand each timeline entry to see the original event IDs, response sizes and times.</li>
-     <li><b>Look beyond the alert.</b> Choose Compare IPs on a console case to see which addresses appeared earlier. Open Related events to review the original rows.</li>
+     <li><b>Look beyond the alert.</b> Choose Compare IPs on a console case to see which addresses appeared earlier. Use Trace access to compare specific events and see every account associated with the flagged address. Open Related events to review the original rows.</li>
      <li><b>Make a call.</b> Decide whether to escalate, investigate further or close. Cite an event and name the next check that would help you decide.</li>
    </ol>
    <p class="muted">Use invented details only. Decisions stay in this browser when storage is available. The report downloads as text. Nothing is sent to a service or another person.</p>
@@ -575,7 +654,10 @@ function exportReport() {
       report.push(
         [e.ts, e.id, e.service, e.actor || "—", e.source, e.action, e.status, e.bytes].join("  "),
       );
-    if (n) appendIpContext(report, c);
+    if (n) {
+      appendIpContext(report, c);
+      if (c.actor && c.service === "console") appendTrace(report, c);
+    }
   }
   const url = URL.createObjectURL(
     new Blob([report.join("\n") + "\n"], { type: "text/plain;charset=utf-8" }),

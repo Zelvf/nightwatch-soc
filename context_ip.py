@@ -50,20 +50,21 @@ def main(argv=None):
     import json
     from pathlib import Path
 
-    from detections import detect
-    from ingest import load_events
+    from build import make_shift
 
     parser = argparse.ArgumentParser(description=main.__doc__)
     parser.add_argument("--input", type=Path,
                         default=Path(__file__).resolve().parent / "fixtures" / "demo.ndjson",
                         help="synthetic NDJSON file (default: bundled demo)")
     parser.add_argument("--case", help="case ID (default: first case by priority)")
+    parser.add_argument("--references", type=Path, help="optional synthetic event references (NDJSON)")
     args = parser.parse_args(argv)
     try:
-        events = load_events(args.input)
+        shift = make_shift(args.input, args.references)
+        events = shift["events"]
     except (OSError, ValueError) as error:
         parser.error(str(error))
-    cases = detect(events)
+    cases = shift["cases"]
     if not cases:
         parser.error("no cases detected in this shift")
     case = next((c for c in cases if args.case is None or c["id"] == args.case), None)
@@ -74,6 +75,9 @@ def main(argv=None):
         "actor": case["actor"],
         "source": case["source"],
         "comparison": compare_sources(events, case),
+        "reference_count": shift["reference_count"],
+        "device_and_session": shift["traces"].get(case["id"]),
+        "source_activity": shift["sources"][case["source"]],
     }, indent=2))
 
 
