@@ -20,3 +20,6 @@ node_modules/
 Nightwatch-*.txt
 reports/
 local/
+
+!fixtures/holdout.ndjson
+Nightwatch-*.json

@@ -1,0 +1,167 @@
+[
+  {
+    "ids": [
+      "evt-0088",
+      "evt-0092",
+      "evt-0097",
+      "evt-0103",
+      "evt-0107",
+      "evt-0111",
+      "evt-0116",
+      "evt-0120",
+      "evt-0133"
+    ],
+    "action": "escalate",
+    "confidence": "high",
+    "rationale": "Six denials precede a successful ops.javed login, view and 10.4 MB export on 198.51.100.157 while activity continues on .124. A second authorized device is possible.",
+    "next": "Preserve login and export records, isolate the .157 session in simulation and verify the export with Javed through a trusted channel.",
+    "decided": "2026-12-29T19:53:54Z"
+  },
+  {
+    "ids": [
+      "evt-0325",
+      "evt-0330"
+    ],
+    "action": "escalate",
+    "confidence": "high",
+    "rationale": "ops.verne viewed then exported 18.3 MB in 34 seconds from 203.0.113.237, with no login there in this window. The usual .191 session was active nearby. A prior session or VPN change is possible.",
+    "next": "Preserve session and export details, suspend the .237 session in simulation and verify the device and data scope with Verne.",
+    "decided": "2026-12-29T19:53:58Z"
+  },
+  {
+    "ids": [
+      "evt-0442",
+      "evt-0446",
+      "evt-0452",
+      "evt-0464",
+      "evt-0466",
+      "evt-0473",
+      "evt-0484",
+      "evt-0492"
+    ],
+    "action": "escalate",
+    "confidence": "medium",
+    "rationale": "Six rejected logins on 198.51.100.198 precede a successful ops.mensah login and view while .186 is active. The subsequent small export uses .186. Device identity is missing.",
+    "next": "Preserve the .198 session and check MFA and device history with Mensah in simulation before linking any export to that session.",
+    "decided": "2026-12-29T19:54:02Z"
+  },
+  {
+    "ids": [
+      "evt-0184",
+      "evt-0186",
+      "evt-0189",
+      "evt-0192",
+      "evt-0193",
+      "evt-0195",
+      "evt-0198",
+      "evt-0201",
+      "evt-0203",
+      "evt-0205",
+      "evt-0208",
+      "evt-0209",
+      "evt-0211"
+    ],
+    "action": "escalate",
+    "confidence": "medium",
+    "rationale": "203.0.113.140 sent 13 rejected webhooks in 110 seconds with no successful traffic in the shift. Unrecognized sender activity or a broken integration could cause this.",
+    "next": "Retain rejection metadata and check sender registration and signature error logs in simulation. Keep signature checks enabled.",
+    "decided": "2026-12-29T19:54:14Z"
+  },
+  {
+    "ids": [
+      "evt-0378",
+      "evt-0379",
+      "evt-0380",
+      "evt-0382",
+      "evt-0384",
+      "evt-0387",
+      "evt-0390",
+      "evt-0393"
+    ],
+    "action": "hold",
+    "confidence": "medium",
+    "rationale": "Eight denials from established sender .188 have increasing intervals and success resumes at 08:50:58. Retries are plausible. Delivery IDs are missing.",
+    "next": "Compare simulated delivery IDs and signing key changes with the integration owner and check for any undelivered items.",
+    "decided": "2026-12-29T19:54:18Z"
+  },
+  {
+    "ids": [
+      "evt-0231",
+      "evt-0238",
+      "evt-0243",
+      "evt-0247",
+      "evt-0251",
+      "evt-0260",
+      "evt-0264"
+    ],
+    "action": "escalate",
+    "confidence": "medium",
+    "rationale": "Seven denials on admin.ellis in under four minutes from .176 while the usual .203 source is active. Targeting of a privileged account merits review. All requests here failed and a policy block is plausible.",
+    "next": "Check simulated identity-provider reason codes and verify device ownership with Ellis. Watch for a later success from the same source.",
+    "decided": "2026-12-29T19:54:22Z"
+  },
+  {
+    "ids": [
+      "evt-0588",
+      "evt-0598",
+      "evt-0601",
+      "evt-0612"
+    ],
+    "action": "hold",
+    "confidence": "medium",
+    "rationale": "Four failed ops.kwan logins span three minutes on .211 while .112 remains active. No .211 success appears. An outdated client or another unauthorized login attempt could explain this.",
+    "next": "Check the simulated device history and ask Kwan whether they recognize the login sequence. Monitor for more failures or a success.",
+    "decided": "2026-12-29T19:54:28Z"
+  },
+  {
+    "ids": [
+      "evt-0004",
+      "evt-0008",
+      "evt-0009",
+      "evt-0011",
+      "evt-0012",
+      "evt-0015",
+      "evt-0016",
+      "evt-0018",
+      "evt-0019",
+      "evt-0020",
+      "evt-0024",
+      "evt-0028"
+    ],
+    "action": "close",
+    "confidence": "medium",
+    "rationale": "Three operators each have two denials then a successful login from .112 at shift start. All continue routine activity there for over 80 minutes. A shared gateway is plausible, though device data is absent.",
+    "next": "Record the shared-gateway hypothesis in simulation and reopen if the network inventory or sign-in devices contradict it.",
+    "decided": "2026-12-29T19:54:41Z"
+  },
+  {
+    "ids": [
+      "evt-0154",
+      "evt-0160"
+    ],
+    "action": "hold",
+    "confidence": "medium",
+    "rationale": "admin.rey exported 0.84 MB then 5.97 MB within 31 seconds from the same source used throughout the shift. This may be a scheduled report. Authorization is absent from the log.",
+    "next": "Check the simulated report schedule and export audit scope for Rey before requesting any access change.",
+    "decided": "2026-12-29T19:54:47Z"
+  },
+  {
+    "ids": [
+      "evt-0047",
+      "evt-0083",
+      "evt-0148",
+      "evt-0182",
+      "evt-0188",
+      "evt-0272",
+      "evt-0322",
+      "evt-0444",
+      "evt-0564",
+      "evt-0581"
+    ],
+    "action": "hold",
+    "confidence": "medium",
+    "rationale": "Ten of 318 lookups returned 503 across four clients. Every affected client's next lookup succeeded, suggesting intermittent service trouble. The error budget is unknown.",
+    "next": "Compare the simulated 503 rate with the service baseline and check upstream health near 08:24 UTC when two clients failed 21 seconds apart.",
+    "decided": "2026-12-29T19:54:52Z"
+  }
+]
