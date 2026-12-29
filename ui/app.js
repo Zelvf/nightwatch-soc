@@ -1,9 +1,20 @@
 "use strict";
 
 const $ = (selector) => document.querySelector(selector);
-const { events, cases, days, version, sources, traces, reference_count } = JSON.parse(
-  $("#shift").textContent,
-);
+const {
+  events,
+  cases,
+  days,
+  version,
+  sources,
+  traces,
+  reference_count,
+  worked,
+  tabletop,
+  playbooks,
+  shiftMetrics,
+  thresholds,
+} = JSON.parse($("#shift").textContent);
 const byId = new Map(events.map((e) => [e.id, e]));
 const caseOf = new Map(cases.flatMap((c) => c.evidence.map((id) => [id, c])));
 const noteKey = "nightwatch.notes.v1." + version;
@@ -25,6 +36,16 @@ const reasons = {
   webhook_rejections:
     "At least ten webhook requests from one IP returned HTTP 401 or 403 within two minutes.",
 };
+if (thresholds) {
+  const { login_count: login, webhook_count: web, export_bytes: bytes } = thresholds;
+  const size = (bytes / 1000000).toLocaleString("en-US", { maximumFractionDigits: 6 });
+  reasons.login_burst = reasons.login_burst.replace("Five", String(login));
+  reasons.login_export = reasons.login_export
+    .replace("five failures", login + " failures")
+    .replace("5 MB", size + " MB");
+  reasons.large_export = reasons.large_export.replace("5 MB", size + " MB");
+  reasons.webhook_rejections = reasons.webhook_rejections.replace("ten", String(web));
+}
 const hints = {
   login_export:
     "Compare the addresses used by this account around the successful sign-in. What evidence would confirm that the export was authorized?",
@@ -571,14 +592,14 @@ function planView() {
    .map(
      (d, i) => `<details ${i === 0 ? "open" : ""}>
   <summary><span class="dayno">Day ${String(i + 1).padStart(2, "0")}</span><strong>${esc(d.title)}</strong><span class="hours">${d.hours} h</span>${icon("down")}</summary>
-  <div class="daybody"><h3>Your call</h3><p>${esc(d.lead)}</p><h3>What we’ll build</h3><p>${esc(d.build)}</p><h3>Done when</h3><p>${esc(d.done)}</p></div>
+  <div class="daybody"><h3>Analyst task</h3><p>${esc(d.lead)}</p><h3>Implementation scope</h3><p>${esc(d.build)}</p><h3>Acceptance criteria</h3><p>${esc(d.done)}</p></div>
  </details>`,
    )
    .join("")}</section>
  <aside class="card goal"><div class="line">${icon("shield", 20)}<h2>Our goal</h2></div><p>Build an offline tool that turns application logs into cases another analyst can review and explain.</p>
  <h3>Week one</h3><p>Collect trustworthy evidence and tune the rules against known examples.</p>
  <h3>Week two</h3><p>Investigate cases, rehearse responses and test the system on an unseen shift.</p>
- <h3>Starting point</h3><p>The demo includes one simulated shift, starter rules and a review workspace. The plan covers the full project.</p>
+ <h3>Delivered</h3><p>The release includes replay, seven reference shifts, response playbooks and a separately scored blind exercise. Open Review for the tools available on this shift.</p>
  <button class="btn" data-act="brief">${icon("book")}Read the brief</button></aside></div>`
   );
 }
@@ -675,7 +696,14 @@ function render(scroll = false) {
     if (view === el.dataset.nav) el.setAttribute("aria-current", "page");
     else el.removeAttribute("aria-current");
   });
-  workspace.innerHTML = view === "cases" ? casesView() : view === "log" ? logView() : planView();
+  workspace.innerHTML =
+    view === "cases"
+      ? casesView()
+      : view === "log"
+        ? logView()
+        : view === "review"
+          ? renderReview()
+          : planView();
   if (view === "log") results();
   if (scroll) window.scrollTo(0, 0);
 }
@@ -704,6 +732,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (d.case) {
+    if (view === "review") filter = "all";
     openCase(cases.find((c) => c.id === d.case));
     return;
   }

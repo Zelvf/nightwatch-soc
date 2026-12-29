@@ -12,6 +12,7 @@ from ingest import load_events
 from identity import load_references
 from source_scope import source_index
 from trace_access import trace_cases
+from review import attach_material, comparison_metrics
 
 ROOT = Path(__file__).resolve().parent
 FIXTURE = ROOT / "fixtures" / "demo.ndjson"
@@ -19,9 +20,15 @@ OUTPUT = ROOT / "Nightwatch.html"
 ORDER = {"critical": 0, "high": 1, "medium": 2}
 
 
-def make_shift(path, references=None):
-    events = load_events(path)
-    cases = sorted(detect(events), key=lambda c: (ORDER[c["severity"]], c["start"], c["id"]))
+def make_shift(path, references=None, thresholds=None):
+    return assemble_shift(load_events(path), references, thresholds)
+
+
+def assemble_shift(events, references=None, thresholds=None):
+    """Build from canonical, validated records in the replay store or a fixture."""
+    events = sorted(events, key=lambda row: (row["ts"], row["id"]))
+    detected = detect(events) if thresholds is None else detect(events, thresholds)
+    cases = sorted(detected, key=lambda c: (ORDER[c["severity"]], c["start"], c["id"]))
     ids = {e["id"] for e in events}
     seen = set()
     if len({c["id"] for c in cases}) != len(cases):
@@ -40,6 +47,11 @@ def make_shift(path, references=None):
     data["traces"] = trace_cases(events, cases, refs)
     data["sources"] = source_index(events)
     data["reference_count"] = len(refs)
+    if thresholds is not None:
+        data["thresholds"] = {k: getattr(thresholds, k)
+                              for k in ("login_count", "webhook_count", "export_bytes")}
+    data["shiftMetrics"] = comparison_metrics(data, thresholds)
+    attach_material(data)
     return data
 
 
@@ -55,7 +67,7 @@ def render(shift):
     payload = json.dumps({**shift, "days": plan}, ensure_ascii=True, separators=(",", ":"))
     payload = payload.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
     style = read("style.css")
-    script = read("compare.js") + "\n" + read("app.js")
+    script = "\n".join(read(name) for name in ("compare.js", "app.js", "review.js"))
     return (read("shell.html")
             .replace("@@JS_HASH@@", csp_hash(script))
             .replace("@@CSS_HASH@@", csp_hash(style))

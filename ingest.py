@@ -2,7 +2,7 @@
 
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from ipaddress import IPv4Address, IPv4Network
 from pathlib import Path
 
@@ -34,7 +34,38 @@ def _unique_object(pairs):
     return result
 
 
-def _parse(line: bytes) -> dict:
+# The second training feed labels Unix milliseconds as timestamp_ms. Reject
+# subsecond values so source order and inclusive rule boundaries stay exact.
+_EPOCH_MAPPING = {
+    "event_id": "id", "timestamp_ms": "ts", "app": "service", "client_ip": "source",
+    "account": "actor", "operation": "action", "http_status": "status", "response_bytes": "bytes",
+}
+
+
+def _from_epoch(row):
+    if not isinstance(row, dict) or row.keys() != _EPOCH_MAPPING.keys():
+        raise _InvalidEvent("expected exactly the eight epoch fields")
+    event = {name: row[key] for key, name in _EPOCH_MAPPING.items()}
+    ms = event["ts"]
+    if type(ms) is not int or ms % 1000:
+        raise _InvalidEvent("expected integer Unix milliseconds aligned to a second")
+    try:
+        instant = datetime(1970, 1, 1) + timedelta(seconds=ms // 1000)
+    except OverflowError:
+        raise _InvalidEvent("timestamp outside calendar range") from None
+    event["ts"] = instant.isoformat() + "Z"
+    return event
+
+
+def epoch_row(event):
+    """Convert one validated event to the second training feed without rounding."""
+    row = {key: event[name] for key, name in _EPOCH_MAPPING.items()}
+    delta = datetime.fromisoformat(event["ts"][:-1]) - datetime(1970, 1, 1)
+    row["timestamp_ms"] = (delta.days * 86400 + delta.seconds) * 1000
+    return row
+
+
+def _parse(line: bytes, schema="canonical") -> dict:
     try:
         event = json.loads(line.decode("utf-8"), object_pairs_hook=_unique_object)
     except _InvalidEvent:
@@ -44,6 +75,8 @@ def _parse(line: bytes) -> dict:
     except (ValueError, RecursionError):
         raise _InvalidEvent("invalid JSON") from None
 
+    if schema == "epoch":
+        event = _from_epoch(event)
     if not isinstance(event, dict) or event.keys() != _FIELDS:
         raise _InvalidEvent("expected exactly the eight event fields")
     for key in ("id", "actor"):
@@ -83,8 +116,10 @@ def _parse(line: bytes) -> dict:
     return event
 
 
-def load_events(path) -> list[dict]:
-    """Load a UTF-8 NDJSON file in (ts, id) order or fail the entire import."""
+def read_events(path, *, schema="canonical") -> list[dict]:
+    """Validate an entire file, retaining source order for replay diagnostics."""
+    if schema not in ("canonical", "epoch"):
+        raise ValueError("unknown input schema")
     events = []
     seen = set()
     total = 0
@@ -99,7 +134,7 @@ def load_events(path) -> list[dict]:
             if total > MAX_FILE_BYTES:
                 raise ValueError(f"line {number}: file too large")
             try:
-                event = _parse(line)
+                event = _parse(line, schema)
             except _InvalidEvent as error:
                 raise ValueError(f"line {number}: {error}") from None
             if event["id"] in seen:
@@ -108,4 +143,9 @@ def load_events(path) -> list[dict]:
             events.append(event)
     if not events:
         raise ValueError("line 1: empty event file")
-    return sorted(events, key=lambda event: (event["ts"], event["id"]))
+    return events
+
+
+def load_events(path, *, schema="canonical") -> list[dict]:
+    """Load a UTF-8 NDJSON file in (ts, id) order or fail the entire import."""
+    return sorted(read_events(path, schema=schema), key=lambda event: (event["ts"], event["id"]))

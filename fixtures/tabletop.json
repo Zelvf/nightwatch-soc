@@ -1,0 +1,17 @@
+{
+  "scenario": "Fictional continuation",
+  "scope": "These invented records illustrate one possible outcome. They are excluded from the original evidence, case decisions and benchmark.",
+  "case": "NW-473591D6F2AA",
+  "links": [
+    {"id":"evt-0003","session":"A","device":"A","request":"req-001","service":"Console","note":"Earlier sign-in on an assigned laptop."},
+    {"id":"evt-0120","session":"A","device":"A","request":"req-002","service":"Console","note":"Page view from the earlier address."},
+    {"id":"evt-0118","session":"B","device":"B","request":"req-101","service":"Identity","note":"Challenge recorded as completed. The account owner has not yet verified the sign-in."},
+    {"id":"evt-0118","session":"B","device":"B","request":"req-101","service":"Console","note":"Console accepted the identity response."},
+    {"id":"evt-0121","session":"B","device":"B","request":"req-102","service":"Console","note":"Page view from the flagged address."},
+    {"id":"evt-0126","session":"B","device":"B","request":"req-103","service":"Console","note":"Export requested for the activity report."},
+    {"id":"evt-0126","session":"B","device":"B","request":"req-103","service":"Reporting","note":"Manifest recorded for the export response."}
+  ],
+  "mfa": {"request":"req-101","result":"Challenge completed","owner":"The fictional owner denies initiating the sign-in or approving the export."},
+  "manifest":{"request":"req-103","name":"Activity summaries","rows":40000,"columns":["team code","day","category","event count"],"bytes":12800000,"approval":"No matching job approval"},
+  "action":"Escalate the simulated unauthorized export. Preserve the manifest and both session histories. Model suspending session B and pausing the affected export job. Treat downstream receipt as unverified."
+}
