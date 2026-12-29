@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Verify the bundled synthetic events
+        run: |
+          python3 fixtures/generate_demo.py
+          git diff --exit-code -- fixtures/demo.ndjson
+
+      - name: Run unit and integration tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Check browser code
+        run: |
+          node --check ui/app.js
+          node --test tests/compare.test.cjs
+
+      - name: Verify reproducible offline build
+        run: |
+          python3 build.py
+          python3 build.py --output "$RUNNER_TEMP/rebuilt.html"
+          cmp Nightwatch.html "$RUNNER_TEMP/rebuilt.html"
