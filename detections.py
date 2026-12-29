@@ -5,6 +5,7 @@ the event ID breaks ties, so shuffling the input cannot change the cases.
 """
 
 from collections import defaultdict
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from hashlib import sha256
 
@@ -16,6 +17,22 @@ EXPORT_WINDOW = timedelta(minutes=10)
 EXPORT_BYTES = 5_000_000
 WEBHOOK_COUNT = 10
 WEBHOOK_WINDOW = timedelta(minutes=2)
+
+
+@dataclass(frozen=True)
+class Thresholds:
+    """Counts and bytes for one run. Time windows never change across profiles."""
+    login_count: int = LOGIN_COUNT
+    webhook_count: int = WEBHOOK_COUNT
+    export_bytes: int = EXPORT_BYTES
+
+    def __post_init__(self):
+        for count in (self.login_count, self.webhook_count, self.export_bytes):
+            if type(count) is not int or not 1 <= count <= 2**53 - 1:
+                raise ValueError("thresholds must be positive safe integers")
+
+
+DEFAULT = Thresholds()
 
 SEVERITY = {
     "login_burst": "medium",
@@ -67,7 +84,7 @@ def _escalate(case, rule, event):
     case["evidence"].append(event["id"])
 
 
-def detect(events):
+def detect(events, thresholds=DEFAULT):
     """Return cases in severity order, without changing the supplied events.
 
     Successful logins close an attempt sequence for one account and source.
@@ -98,13 +115,15 @@ def detect(events):
                 failures[key].append((when, event))
             elif successful:
                 attempts = failures.pop(key, [])
-                for run in _bursts(attempts, LOGIN_COUNT, LOGIN_WINDOW):
-                    case = _case("login_burst", run)
-                    if when - run[-1][0] <= SUCCESS_WINDOW:
-                        _escalate(case, "login_success", event)
-                        successes[key] = (when, case)
-                    cases.append(case)
-        elif action == "export" and successful and event["bytes"] >= EXPORT_BYTES:
+                last_end = None
+                for run in _bursts(attempts, thresholds.login_count, LOGIN_WINDOW):
+                    cases.append(_case("login_burst", run))
+                    last_end = run[-1][0]
+                # Even with login_count=1, one success upgrades at most one case.
+                if last_end is not None and when - last_end <= SUCCESS_WINDOW:
+                    _escalate(cases[-1], "login_success", event)
+                    successes[key] = (when, cases[-1])
+        elif action == "export" and successful and event["bytes"] >= thresholds.export_bytes:
             match = successes.get(key)
             if match and when - match[0] <= EXPORT_WINDOW:
                 _escalate(match[1], "login_export", event)
@@ -112,10 +131,10 @@ def detect(events):
                 cases.append(_case("large_export", [(when, event)]))
 
     for attempts in failures.values():
-        for run in _bursts(attempts, LOGIN_COUNT, LOGIN_WINDOW):
+        for run in _bursts(attempts, thresholds.login_count, LOGIN_WINDOW):
             cases.append(_case("login_burst", run))
     for attempts in rejections.values():
-        for run in _bursts(attempts, WEBHOOK_COUNT, WEBHOOK_WINDOW):
+        for run in _bursts(attempts, thresholds.webhook_count, WEBHOOK_WINDOW):
             cases.append(_case("webhook_rejections", run))
 
     priority = {"critical": 0, "high": 1, "medium": 2}
