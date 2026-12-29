@@ -1,0 +1,118 @@
+[
+  {
+    "ids": [
+      "evt-0004",
+      "evt-0008",
+      "evt-0009",
+      "evt-0011",
+      "evt-0012",
+      "evt-0015",
+      "evt-0018",
+      "evt-0019",
+      "evt-0024"
+    ],
+    "rule": null,
+    "reason": "Three staff on the same office network confirmed routine sign-in retries."
+  },
+  {
+    "ids": [
+      "evt-0088",
+      "evt-0092",
+      "evt-0097",
+      "evt-0103",
+      "evt-0107",
+      "evt-0111",
+      "evt-0116",
+      "evt-0120",
+      "evt-0133"
+    ],
+    "rule": "login_export",
+    "reason": "The account owner denies the second session and the download."
+  },
+  {
+    "ids": [
+      "evt-0160"
+    ],
+    "rule": null,
+    "reason": "The signed reporting schedule covers this export from the administrator's usual workstation."
+  },
+  {
+    "ids": [
+      "evt-0184",
+      "evt-0186",
+      "evt-0189",
+      "evt-0192",
+      "evt-0193",
+      "evt-0195",
+      "evt-0198",
+      "evt-0201",
+      "evt-0203",
+      "evt-0205",
+      "evt-0208",
+      "evt-0209",
+      "evt-0211"
+    ],
+    "rule": "webhook_rejections",
+    "reason": "The partner confirms this sender is unregistered. All reported requests were rejected."
+  },
+  {
+    "ids": [
+      "evt-0231",
+      "evt-0238",
+      "evt-0243",
+      "evt-0247",
+      "evt-0251",
+      "evt-0260",
+      "evt-0264"
+    ],
+    "rule": "login_burst",
+    "reason": "The administrator denies the attempts. No successful sign-in from this source is recorded."
+  },
+  {
+    "ids": [
+      "evt-0325",
+      "evt-0330"
+    ],
+    "rule": "large_export",
+    "reason": "A data owner confirms this bulk export was unauthorized. Session origin is unknown."
+  },
+  {
+    "ids": [
+      "evt-0378",
+      "evt-0379",
+      "evt-0380",
+      "evt-0382",
+      "evt-0384",
+      "evt-0387",
+      "evt-0390",
+      "evt-0393",
+      "evt-0397"
+    ],
+    "rule": null,
+    "reason": "The partner confirmed a temporary configuration problem and successful recovery."
+  },
+  {
+    "ids": [
+      "evt-0442",
+      "evt-0446",
+      "evt-0452",
+      "evt-0464",
+      "evt-0466",
+      "evt-0473",
+      "evt-0484",
+      "evt-0492"
+    ],
+    "rule": "login_success",
+    "reason": "The user denies this successful session. The logs establish no export from its address."
+  },
+  {
+    "ids": [
+      "evt-0588",
+      "evt-0598",
+      "evt-0601",
+      "evt-0612"
+    ],
+    "rule": "login_burst",
+    "reason": "The user denied all four attempts from this second address. No success was recorded."
+  }
+]
