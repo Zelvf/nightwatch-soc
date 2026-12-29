@@ -319,6 +319,76 @@ function caseTimeline(c) {
     .join("")}</div>
     <div class="hint">${icon("bulb", 19)}<span>${hints[c.rule]}</span></div>`;
 }
+function ipFinding(c, info) {
+  if (!info.prior_count)
+    return "No earlier successful console activity for this account in the loaded logs.";
+  const n = info.prior_count;
+  const found = info.prior_sources.find((s) => s.source === c.source);
+  return `${c.source} appears in ${found?.count || 0} of ${count(n)} earlier successful console ${n === 1 ? "event" : "events"} for ${c.actor}.`;
+}
+
+function ipPanel(c) {
+  const info = compareSources(events, c);
+  const title = !info.prior_count
+    ? "No earlier history"
+    : info.seen_before
+      ? "Seen earlier"
+      : "New in this shift";
+  const earlier = info.prior_sources
+    .map(
+      (s) => `<div class="address">
+     <button data-field="source" data-find="${s.source}" title="See all events for this address">${s.source} ${icon("link", 13)}</button>
+     <span>${count(s.count)} ${s.count === 1 ? "event" : "events"}</span>
+     <span>Last seen ${t(s.last)} UTC</span></div>`,
+    )
+    .join("");
+  const other = info.other_during
+    .map((id) => {
+      const e = byId.get(id);
+      return `<div class="address">
+      <button data-field="id" data-find="${esc(id)}" title="Inspect this event">${esc(id)} ${icon("link", 13)}</button>
+      <span>${cap(e.action)} · ${e.source}</span><span>${t(e.ts)} UTC</span></div>`;
+    })
+    .join("");
+  return `<div class="comparison">
+   <h3>${icon("globe", 16)}${title}</h3>
+   <p>${esc(ipFinding(c, info))}</p>
+   ${earlier ? `<div class="addresslist">${earlier}</div>` : ""}
+   <h4>Other IP activity during this case</h4>
+   ${other ? `<div class="addresslist">${other}</div>` : "<p>No successful console activity from another address in this time window.</p>"}
+   <div class="hint">${icon("bulb", 18)}<span>This comparison covers the loaded logs only. Check device and session records before attributing activity to a person.</span></div>
+   </div>`;
+}
+
+function appendIpContext(report, c) {
+  const info = compareSources(events, c);
+  if (!info) return;
+  report.push(
+    "",
+    "Account context  /  successful console events in this shift",
+    ipFinding(c, info),
+  );
+  const limit = 10;
+  for (const row of info.prior_sources.slice(0, limit)) {
+    report.push(
+      `Earlier IP ${row.source}  ·  ${row.count} event(s)  ·  ${row.first} to ${row.last}`,
+    );
+  }
+  if (info.prior_sources.length > limit) report.push("Showing 10 most frequent earlier addresses.");
+  for (const [label, ids] of [
+    ["Earlier activity", info.prior_ids],
+    ["Other IP activity during this case", info.other_during],
+  ]) {
+    report.push(`${label} (${ids.length})`);
+    for (const id of ids.slice(0, limit)) {
+      const e = byId.get(id);
+      report.push(`  ${e.ts}  ${e.id}  ${e.source}  ${e.action}  ${e.status}`);
+    }
+    if (ids.length > limit)
+      report.push("  Showing the first 10. See the event log for all records.");
+  }
+}
+
 function detail(c) {
   if (!c)
     return `<section class="card empty"><h2>${cases.length ? "No matching cases" : "No alerts detected"}</h2><p>${cases.length ? "Change the queue filter to see your cases." : "No rules matched the loaded exercise."}</p><button data-nav="log" class="btn">Browse events ${icon("arrow")}</button></section>`;
@@ -338,10 +408,11 @@ function detail(c) {
     ${note ? `<div class="notebox"><div class="line">${icon("check")}Decision recorded · ${labels[note.action]}</div><p>${esc(note.fact)}</p><p><b>Next check</b> &nbsp; ${esc(note.check)}</p></div>` : ""}
     <div class="row subtabs"><div class="line" role="group" aria-label="Case details">
       <button data-sub="timeline" aria-pressed="${sub === "timeline"}">Timeline</button>
+      ${c.service === "console" && c.actor ? `<button data-sub="ips" aria-pressed="${sub === "ips"}">Compare IPs</button>` : ""}
       <button data-sub="rule" aria-pressed="${sub === "rule"}">Detection rule</button>
       </div><button class="link" data-act="related">Related events ${icon("link", 14)}</button>
     </div>
-    ${sub === "timeline" ? caseTimeline(c) : `<div class="rule"><h3>Why this was flagged</h3><p>${reasons[c.rule]}</p><p>Severity sets review priority. The rule cannot verify identity, permission or intent.</p><button class="link" data-act="evidence">Inspect ${c.evidence.length} matching event${c.evidence.length === 1 ? "" : "s"} ${icon("arrow")}</button></div>`}
+    ${sub === "timeline" ? caseTimeline(c) : sub === "ips" && c.actor ? ipPanel(c) : `<div class="rule"><h3>Why this was flagged</h3><p>${reasons[c.rule]}</p><p>Severity sets review priority. The rule cannot verify identity, permission or intent.</p><button class="link" data-act="evidence">Inspect ${c.evidence.length} matching event${c.evidence.length === 1 ? "" : "s"} ${icon("arrow")}</button></div>`}
   </article>`;
 }
 function casesView() {
@@ -362,7 +433,7 @@ function logView() {
       `<button class="btn" data-nav="cases">Back to cases ${icon("arrow")}</button>`,
     ) +
     `<section class="card explorer">
-    ${log.c || log.range || log.pivot ? `<div class="scope">${log.pivot ? (log.pivot.field === "actor" ? "Account " : "Source IP ") + esc(log.pivot.value) : log.range ? binDesc(log.range) : log.mode === "evidence" ? `Evidence for ${log.c.id}` : relatedLabel(log.c)}<button class="link" data-act="clear">Clear filters ${icon("close", 14)}</button></div>` : ""}
+    ${log.c || log.range || log.pivot ? `<div class="scope">${log.pivot ? (log.pivot.field === "actor" ? "Account " : log.pivot.field === "id" ? "Event " : "Source IP ") + esc(log.pivot.value) : log.range ? binDesc(log.range) : log.mode === "evidence" ? `Evidence for ${log.c.id}` : relatedLabel(log.c)}<button class="link" data-act="clear">Clear filters ${icon("close", 14)}</button></div>` : ""}
     <div class="filters">
       <label class="search">${icon("search", 18)}<input id="search" autocomplete="off" placeholder="Search by account, IP, event ID or status" aria-label="Search events" type="search" value="${esc(log.query)}"></label>
       <div class="select"><select id="service" aria-label="Filter by service"><option value="">All services</option>${Object.keys(
@@ -443,7 +514,7 @@ function brief() {
     `<p>You’re on duty for a fictional web service. Three logs cover the admin console, API and incoming webhook requests. Everything here is simulated.</p>
    <ol>
      <li><b>Start with the highest priority case.</b> Expand each timeline entry to see the original event IDs, response sizes and times.</li>
-     <li><b>Look beyond the alert.</b> Open Related events to see activity from the same account or address. Check for details that change your interpretation.</li>
+     <li><b>Look beyond the alert.</b> Choose Compare IPs on a console case to see which addresses appeared earlier. Open Related events to review the original rows.</li>
      <li><b>Make a call.</b> Decide whether to escalate, investigate further or close. Cite an event and name the next check that would help you decide.</li>
    </ol>
    <p class="muted">Use invented details only. Decisions stay in this browser when storage is available. The report downloads as text. Nothing is sent to a service or another person.</p>
@@ -504,6 +575,7 @@ function exportReport() {
       report.push(
         [e.ts, e.id, e.service, e.actor || "—", e.source, e.action, e.status, e.bytes].join("  "),
       );
+    if (n) appendIpContext(report, c);
   }
   const url = URL.createObjectURL(
     new Blob([report.join("\n") + "\n"], { type: "text/plain;charset=utf-8" }),

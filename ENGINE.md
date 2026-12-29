@@ -56,3 +56,20 @@ Rolling windows that share a qualifying event merge into a single burst. A succe
 Shared addresses can group unrelated activity. Changing addresses, slow attempts, smaller exports and events split across files can escape correlation. API activity and anonymous logins never trigger rules. Review surrounding events before deciding what the evidence supports.
 
 Use invented data throughout. Validation cannot detect real names or secrets inside valid labels. Anyone with the HTML can read every event. Decisions use browser storage when available and can disappear if storage is cleared. A change to the events or resulting cases gives the exercise a separate set of notes. Export your report before switching builds or closing a session-only tab.
+
+## Compare IP addresses
+
+Run `python3 context_ip.py` to inspect the highest-priority case. Pass `--case NW-473591D6F2AA` to select an ID or `--input fixtures/practice.ndjson` to choose a different exercise.
+
+The result includes the case ID, account, flagged IP and a comparison object. Cases without a named console account return a null comparison.
+
+| Field | Meaning |
+| --- | --- |
+| `prior_count` and `prior_ids` | Successful console events for this account strictly before the start of the case, including views and exports |
+| `prior_sources` | Counts and first and last prior observations by IP, ordered by descending count then address |
+| `seen_before` | Whether the flagged IP appears among those prior successes |
+| `other_during` | IDs of successful actions on this account from different addresses within the case, including its start and end timestamps |
+
+Zero prior events means insufficient history. The comparison never changes a rule or its severity. The browser calculates it on demand to avoid duplicating the entire history for every case. The Node tests check agreement with the Python CLI for all bundled cases.
+
+Reports include source comparisons for reviewed console cases, separately from rule evidence. Each context list shows at most ten entries. Use the CLI for the full list. Work in one tab per exercise to avoid overwriting edits in another tab.
