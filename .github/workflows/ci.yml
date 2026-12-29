@@ -30,7 +30,8 @@ jobs:
       - name: Verify the bundled synthetic events
         run: |
           python3 fixtures/generate_demo.py
-          git diff --exit-code -- fixtures/demo.ndjson
+          python3 fixtures/generate_holdout.py
+          git diff --exit-code -- fixtures/demo.ndjson fixtures/holdout.ndjson fixtures/holdout-labels.json
 
       - name: Run unit and integration tests
         run: python3 -m unittest discover -s tests -v
@@ -38,6 +39,7 @@ jobs:
       - name: Check browser code
         run: |
           node --check ui/app.js
+          node --check ui/review.js
           node --test tests/compare.test.cjs
 
       - name: Verify reproducible offline build
@@ -45,3 +47,10 @@ jobs:
           python3 build.py
           python3 build.py --output "$RUNNER_TEMP/rebuilt.html"
           cmp Nightwatch.html "$RUNNER_TEMP/rebuilt.html"
+          python3 build.py --input fixtures/holdout.ndjson --output "$RUNNER_TEMP/Challenge.html"
+
+      - name: Check the incident review and evaluation
+        run: |
+          python3 review.py --check
+          python3 evaluation.py --holdout > "$RUNNER_TEMP/metrics.json"
+          python3 scorecard.py --check

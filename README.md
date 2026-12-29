@@ -2,65 +2,70 @@
 
 [![CI](https://github.com/Zelvf/nightwatch-soc/actions/workflows/ci.yml/badge.svg)](https://github.com/Zelvf/nightwatch-soc/actions/workflows/ci.yml)
 
-**Investigate a simulated security incident from the first alert to the analyst’s handoff.** Nightwatch turns application logs into an offline case queue. Expand a timeline, compare source addresses and trace each decision to the event that supports it.
+**An offline incident investigation lab.** Follow a suspicious sign-in through an export, determine what the records can prove and hand the case to a service owner. Every event is synthetic. Each download is a standalone HTML file with no server, accounts or network connection required.
 
-[Download the offline lab](https://github.com/Zelvf/nightwatch-soc/releases/latest/download/Nightwatch.html) · [Read the case study](docs/cases/NW-473591D6F2AA.md) · [Explore the rules](ENGINE.md#how-cases-form)
+[Download the guided lab](https://github.com/Zelvf/nightwatch-soc/releases/latest/download/Nightwatch.html) · [Download the blind challenge](https://github.com/Zelvf/nightwatch-soc/releases/latest/download/Challenge.html) · [Read the incident review](docs/incident-review.md)
 
-![Nightwatch case queue with an IP history comparison and links to supporting events](docs/images/ip-review.png)
+![Nightwatch's worked review of the four simulated alerts](docs/images/review.png)
 
-## Investigate the first case
+## Start with the evidence
 
-Open the downloaded `Nightwatch.html` in a browser with JavaScript enabled. The file includes all code, styles and synthetic events. It works without a server or network connection.
+Open the downloaded HTML file in a browser with JavaScript enabled. The guided lab covers 213 events and four cases in one hour.
 
-1. Select **Large export after sign-in**. Expand the timeline and calculate how quickly the export followed the successful sign-in.
-2. Choose **Compare IPs**. Did the account use the flagged address before this case? Open **Related events** and search for `09:31:` to see what else happened that minute.
-3. Select **Trace access**. Compare device and session evidence for specific event pairs, then check the full shift for other accounts associated with the flagged IP.
-4. Choose **Record decision**. Cite a specific event, explain your reasoning and name one missing record that could change your conclusion. **Export report** saves the handoff as plain text.
+1. Open **Large export after sign-in**. Expand the timeline to find the response size and elapsed time.
+2. Choose **Compare IPs** and **Trace access**. Check what other addresses and accounts were active. Select a record to inspect the underlying event.
+3. Use **Record decision** to cite a record and identify a check that would change your decision. **Export report** saves your handoff locally.
+4. Open **Review → Findings** for the completed analysis. **What-if drill** is a separate fictional continuation with new identity and reporting records. Filter by session or request to follow the event across services.
+5. Use **Compare shifts**, **Playbooks** and **My notes** for baseline comparisons, response rehearsals, JSON backups and redacted summaries.
 
-The exercise covers one hour, 213 fictional events and four cases. The [worked investigation](docs/cases/NW-473591D6F2AA.md) shows how to document a decision when the available evidence is incomplete.
+The [case file](docs/cases/NW-473591D6F2AA.md) links conclusions to the exact original rows. It distinguishes missing evidence from negative results. No live account was accessed or changed.
 
-## How the lab works
+## Evaluate the detector
 
-| Stage | Implementation | Result |
-| --- | --- | --- |
-| Validate | [ingest.py](ingest.py) | Read bounded NDJSON, enforce eight fields, reject duplicate IDs and sort timestamps. |
-| Correlate | [detections.py](detections.py) | Group rolling windows of rejected logins and webhook calls. Link qualifying sign-ins to large exports. |
-| Investigate | [context_ip.py](context_ip.py) and [ui/compare.js](ui/compare.js) | Compare earlier successful console activity with the flagged address and identify other IPs active during the case. |
-| Scope | [trace_access.py](trace_access.py) and [source_scope.py](source_scope.py) | Compare pairs of recorded actions, keep missing references unknown and separate rejected sign-ins from successful activity. |
-| Review | [build.py](build.py) and [ui/](ui/) | Produce a self-contained HTML file with a searchable log, case timelines and downloadable reports. |
+The team evaluated three rule configurations on seven synthetic development shifts, froze the selected thresholds, and ran a different 679-event shift. A separate AI reviewer recorded decisions from the raw events without the scenario key. The challenge file contains alerts, not the expected outcomes. Its record and case IDs are local to that shift.
 
-Priority guides the order of review. The tool cannot establish who controlled a device, whether an export was approved or what it contained. [Engine notes](ENGINE.md) cover exact thresholds, input limits and blind spots.
+<details>
+<summary>Reveal results and validation limits</summary>
 
-## Build from source
+The detector found five of six positive scenarios, with one false alarm and one miss. Precision and recall were both 83.3% on this small constructed sample. The alert threshold missed four disputed sign-in attempts and flagged a scheduled administrator export. These numbers describe the exercise only.
 
-The builder uses the Python standard library. Python 3.11 and 3.13 are covered by CI.
+- [Threshold comparison and holdout performance](docs/benchmark.md)
+- [Blind AI review and decision timing](docs/evaluation/scorecard.md)
+- [Separate scenario key](fixtures/holdout-labels.json)
+
+</details>
+
+## Reproduce the release
+
+Python 3.11 or 3.13 and the standard library cover the build. The JavaScript checks use Node.js 20 or later with no installed packages.
 
 ```sh
 git clone https://github.com/Zelvf/nightwatch-soc.git
 cd nightwatch-soc
 python3 build.py
+python3 build.py --input fixtures/holdout.ndjson --output Challenge.html
 python3 context_ip.py --case NW-473591D6F2AA
-```
-
-Open the generated `Nightwatch.html` locally. To change the scenario, follow the [fixture instructions](ENGINE.md#rebuild-the-exercise).
-
-### Verify the build
-
-```sh
 python3 -m unittest discover -s tests -v
 node --test tests/compare.test.cjs
+python3 review.py --check
+python3 scorecard.py --check
 ```
 
-The JavaScript checks use Node.js 20 or later and require no packages. They compare the browser logic with the Python results. [CI](.github/workflows/ci.yml) also regenerates the fixture and compares two builds byte for byte.
+[CI](.github/workflows/ci.yml) regenerates both shifts, runs the tests, checks the reports and compares successive offline builds byte for byte. The release provides SHA-256 checksums for downloads.
+
+## Implementation
+
+| Area | Code and operating notes |
+| --- | --- |
+| Ingestion | [Validate canonical and Unix millisecond records](ingest.py), enforce field limits and reject duplicates. |
+| Replay | [SQLite guide](docs/replay.md) for atomic imports, quality flags, shift comparisons, revision history, backup and per-exercise expiry. |
+| Detection | [Rolling windows and correlation](detections.py) with [rule definitions and boundaries](ENGINE.md). |
+| Investigation | [IP history](context_ip.py), [session references](identity.py), [source scope](source_scope.py) and [pair selection](trace_access.py). |
+| Analyst workflow | [Dashboard](ui/), [response playbooks](docs/playbooks.md), [worked assessment](review.py) and [project scope](docs/delivery.md). |
+| Evaluation | [Development fixtures](fixtures/week.py), [frozen thresholds](evaluation.py) and [independent assessment](scorecard.py). |
 
 ## Data handling
 
-Use fictional data only. The validator limits addresses to documentation ranges, but it cannot recognize sensitive information inside valid labels. The HTML embeds every input event. Browser storage holds decisions locally when available. Keep a report before clearing storage or moving the file.
+Use only fictional records. Validation cannot identify sensitive text inside otherwise valid labels. Each HTML file contains its event data. Browser storage, SQLite and downloaded files are unencrypted. A full report or backup can include note text. The redacted summary contains only case IDs and actions. Keep custom data and notes outside Git.
 
-The lab takes no action against live accounts. The demo release contains only the bundled simulation. Keep custom fixtures, generated pages and analyst reports out of public commits.
-
-## Roadmap
-
-The [project plan](plan.json) is available inside the lab. The lab now accepts [optional synthetic device and session references](ENGINE.md#trace-access). The next milestone adds a second log format with a different clock convention. Later milestones cover multi-shift baselines, response playbooks and measurement against an unseen exercise.
-
-The investigation workflow draws on [NIST SP 800-61 Rev. 3](https://csrc.nist.gov/pubs/sp/800/61/r3/final). The event schema follows the data minimization guidance in the [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#data-to-exclude).
+The response exercises draw on [NIST SP 800-61 Rev. 3](https://csrc.nist.gov/pubs/sp/800/61/r3/final). The [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#data-to-exclude) informed the fields omitted from this lab.
