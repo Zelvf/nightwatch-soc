@@ -73,3 +73,34 @@ The result includes the case ID, account, flagged IP and a comparison object. Ca
 Zero prior events means insufficient history. The comparison never changes a rule or its severity. The browser calculates it on demand to avoid duplicating the entire history for every case. The Node tests check agreement with the Python CLI for all bundled cases.
 
 Reports include source comparisons for reviewed console cases, separately from rule evidence. Each context list shows at most ten entries. Use the CLI for the full list. Work in one tab per exercise to avoid overwriting edits in another tab.
+
+## Trace access
+
+Open a named console case and choose **Trace access**. The UI and `python3 context_ip.py` share the same results. The original simulation contains zero device or session references.
+
+### Device and session evidence
+
+The analysis selects up to three pairs for the same account. It compares the flagged sign-in to the most recent successful sign-in from another address before the case, the closest two successful console actions across the flagged address and a different address inside the case, and the flagged sign-in to its first linked large export. Pairs without both events are omitted. Ties follow timestamp and event ID order.
+
+Device and session comparisons are independent. Matching references mean the records share that label. A missing label on either event gives an unknown result. No comparison identifies the person using the account. Timing, account name and IP alone never supply a missing label.
+
+For an independent exercise with its own identity records, supply a separate UTF-8 NDJSON file. Use only synthetic labels. Each row requires exactly three keys.
+
+| Key | Accepted value |
+| --- | --- |
+| `event_id` | A unique ID of a named successful console event in the same shift |
+| `device_ref` | `dev-` followed by 1–8 digits, or null |
+| `session_ref` | `sess-` followed by 1–8 digits, or null |
+
+At least one label in each row must be present. Use labels consistently across the shift, including leading zeros. Never supply cookies, session tokens or live identifiers. Confirm the files belong to the same exercise because event IDs may recur across shifts. The import uses the event file's size and record limits. No sample references are attached to the original incident.
+
+```sh
+python3 context_ip.py --input local/shift.ndjson --references local/refs.ndjson
+python3 build.py --input local/shift.ndjson --references local/refs.ndjson --output Practice.html
+```
+
+The HTML embeds the outcomes and reference count. It omits the reference labels. Adding evidence gives the exercise separate browser notes.
+
+### Other accounts on the same IP
+
+The source summary uses exact IP equality across all services and the entire loaded shift, including events outside the rule window. Each named account has a count of successful actions, including successful sign-ins, and a separate count of rejected sign-ins (HTTP 401 or 403). Other outcomes and rows without an account label remain visible in the CLI totals. The report includes up to 20 named accounts per reviewed console case. The interactive view lists all accounts.

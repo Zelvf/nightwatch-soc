@@ -14,7 +14,8 @@ Open the downloaded `Nightwatch.html` in a browser with JavaScript enabled. The 
 
 1. Select **Large export after sign-in**. Expand the timeline and calculate how quickly the export followed the successful sign-in.
 2. Choose **Compare IPs**. Did the account use the flagged address before this case? Open **Related events** and search for `09:31:` to see what else happened that minute.
-3. Choose **Record decision**. Cite a specific event, explain your reasoning and name one missing record that could change your conclusion. **Export report** saves the handoff as plain text.
+3. Select **Trace access**. Compare device and session evidence for specific event pairs, then check the full shift for other accounts associated with the flagged IP.
+4. Choose **Record decision**. Cite a specific event, explain your reasoning and name one missing record that could change your conclusion. **Export report** saves the handoff as plain text.
 
 The exercise covers one hour, 213 fictional events and four cases. The [worked investigation](docs/cases/NW-473591D6F2AA.md) shows how to document a decision when the available evidence is incomplete.
 
@@ -25,6 +26,7 @@ The exercise covers one hour, 213 fictional events and four cases. The [worked i
 | Validate | [ingest.py](ingest.py) | Read bounded NDJSON, enforce eight fields, reject duplicate IDs and sort timestamps. |
 | Correlate | [detections.py](detections.py) | Group rolling windows of rejected logins and webhook calls. Link qualifying sign-ins to large exports. |
 | Investigate | [context_ip.py](context_ip.py) and [ui/compare.js](ui/compare.js) | Compare earlier successful console activity with the flagged address and identify other IPs active during the case. |
+| Scope | [trace_access.py](trace_access.py) and [source_scope.py](source_scope.py) | Compare pairs of recorded actions, keep missing references unknown and separate rejected sign-ins from successful activity. |
 | Review | [build.py](build.py) and [ui/](ui/) | Produce a self-contained HTML file with a searchable log, case timelines and downloadable reports. |
 
 Priority guides the order of review. The tool cannot establish who controlled a device, whether an export was approved or what it contained. [Engine notes](ENGINE.md) cover exact thresholds, input limits and blind spots.
@@ -59,6 +61,6 @@ The lab takes no action against live accounts. The demo release contains only th
 
 ## Roadmap
 
-The [project plan](plan.json) is available inside the lab. The next milestone adds a second synthetic log format and device context. Later milestones cover multi-shift baselines, response playbooks and measurement against an unseen exercise.
+The [project plan](plan.json) is available inside the lab. The lab now accepts [optional synthetic device and session references](ENGINE.md#trace-access). The next milestone adds a second log format with a different clock convention. Later milestones cover multi-shift baselines, response playbooks and measurement against an unseen exercise.
 
 The investigation workflow draws on [NIST SP 800-61 Rev. 3](https://csrc.nist.gov/pubs/sp/800/61/r3/final). The event schema follows the data minimization guidance in the [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#data-to-exclude).
