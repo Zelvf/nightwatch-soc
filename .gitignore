@@ -1,0 +1,22 @@
+# Local development
+__pycache__/
+*.py[cod]
+.DS_Store
+.venv/
+.env
+.env.*
+node_modules/
+.coverage
+.pytest_cache/
+
+# A generated desk contains its entire input. Publish only the audited release.
+/*.html
+*.ndjson
+!fixtures/demo.ndjson
+*.jsonl
+*.log
+*.sqlite*
+*.db
+Nightwatch-*.txt
+reports/
+local/
