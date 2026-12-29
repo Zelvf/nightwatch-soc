@@ -1,0 +1,72 @@
+[
+  {
+    "title": "Investigate the first alert",
+    "hours": 6,
+    "lead": "Choose whether to escalate, keep investigating or close the top case. Name the event that matters most and one fact you still need.",
+    "build": "Map the console, API and webhook data flows. Define what counts as evidence and which actions remain simulated.",
+    "done": "A one-page scope and one saved triage note distinguish observations from assumptions."
+  },
+  {
+    "title": "Define what the logs can prove",
+    "hours": 7,
+    "lead": "Compare account activity across devices. Choose the extra fields that would help resolve the first case without collecting private content.",
+    "build": "Extend the eight-field format. Add a second fictional source with a different clock format, a field mapping and rejection tests.",
+    "done": "Both formats normalize to the same events. Malformed records and secret-bearing fields fail tests without exposing the source text."
+  },
+  {
+    "title": "Build a repeatable replay pipeline",
+    "hours": 7,
+    "lead": "Set a policy for repeated, late and missing records. Decide how a partial log should change analyst confidence.",
+    "build": "Add a local SQLite store and an import ledger with source, time range, counts and data quality flags.",
+    "done": "Importing a shift twice leaves the same event count. A broken import leaves the prior shift intact and reports a safe error."
+  },
+  {
+    "title": "Establish normal activity",
+    "hours": 7,
+    "lead": "Define normal export sizes and maintenance periods by role. Decide when a rare action still looks legitimate.",
+    "build": "Create a week of synthetic shifts with approved jobs and known service interruptions. Separate tuning data from an unseen evaluation shift.",
+    "done": "A baseline table covers each service. Each scenario has a documented expected outcome stored separately from the analyst view."
+  },
+  {
+    "title": "Tune the detection rules",
+    "hours": 8,
+    "lead": "Compare pairs of alerts. Decide how to handle a shared address, a scheduled export and a service outage.",
+    "build": "Make thresholds configurable. Test overlapping signals and compare two rule sets using only tuning data.",
+    "done": "A before-and-after table shows which expected cases each rule found, missed or duplicated, with a written rationale for changes."
+  },
+  {
+    "title": "Trace related activity",
+    "hours": 7,
+    "lead": "Pick the most useful way to trace an event across accounts, sessions and services. Check whether each linked action tells the same story.",
+    "build": "Add session and request pivots, annotations, and a comparison view for two shifts. Display uncertainty for weak associations.",
+    "done": "An analyst can trace a case from alert to original rows and compare two sessions without assuming an IP uniquely identifies someone."
+  },
+  {
+    "title": "Write response playbooks",
+    "hours": 6,
+    "lead": "Assign a decision maker and a contact for each scenario. Set the evidence required before declaring a confirmed incident.",
+    "build": "Draft playbooks for suspicious account use, unusual exports and rejected callbacks. Add simulated containment, rollback and recovery checks.",
+    "done": "Three playbooks give explicit escalation criteria, owners, evidence requests and closure conditions. No live action is wired in."
+  },
+  {
+    "title": "Protect the case records",
+    "hours": 7,
+    "lead": "Decide which fields a teammate needs in a handoff, how long to keep notes and what to omit from exports.",
+    "build": "Add local case history, redacted exports, retention controls and a restore test. Review file access, input handling and offline operation.",
+    "done": "A reviewed handoff round-trips, private test markers stay out of reports and an expired exercise can be removed without affecting another."
+  },
+  {
+    "title": "Run a blind exercise",
+    "hours": 8,
+    "lead": "Triage the unseen shift without the answer key. Record your confidence, first action and time per case.",
+    "build": "Freeze the rules, replay the holdout and compare decisions with the hidden scenario labels after submission.",
+    "done": "The scorecard includes true and false alerts, missed events, precision, recall, time to triage and explanations for disputed labels."
+  },
+  {
+    "title": "Deliver the incident review",
+    "hours": 7,
+    "lead": "Brief a service owner on impact, uncertainty and the next decision. Pick one improvement for the next release.",
+    "build": "Package the offline tool, sample data, setup guide, tests, limitations and an incident report with an executive summary and evidence appendix.",
+    "done": "A fresh run reproduces the scorecard. Another analyst can open the project, explain a case and follow a playbook from the handoff."
+  }
+]

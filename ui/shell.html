@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '@@JS_HASH@@'; style-src '@@CSS_HASH@@'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Nightwatch · Incident review</title>
+<style>@@STYLE@@</style>
+</head>
+<body>
+<header>
+  <div class="wrap head">
+    <div class="logo"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 40 40" fill="none">
+      <path fill="currentColor" fill-rule="evenodd" d="M1 5 20 12 39 5 35 23 20 36 5 23ZM6.3 12 9 21.4 16 26.5 19 17ZM33.7 12 31 21.4 24 26.5 21 17Z"/>
+      <circle cx="13.6" cy="18.9" r="2.8" fill="currentColor"/><circle cx="26.4" cy="18.9" r="2.8" fill="currentColor"/>
+      <path d="m13 5 7-2 7 2-7 3z" fill="currentColor"/>
+    </svg>Nightwatch</div>
+    <nav aria-label="Workspace">
+      <button data-nav="cases"><i data-icon="queue"></i>Cases</button>
+      <button data-nav="log"><i data-icon="logs"></i>Event log</button>
+      <button data-nav="plan"><i data-icon="map"></i>Project plan</button>
+    </nav>
+    <div class="safety"><span><i data-icon="flask"></i>Simulation</span><button data-act="brief" class="help" aria-label="How to use Nightwatch" title="How to use Nightwatch"><i data-icon="help"></i></button></div>
+  </div>
+</header>
+<noscript>Open this offline exercise in a browser with JavaScript enabled.</noscript>
+<main class="wrap" id="workspace"></main>
+<footer class="wrap"><span id="storage"></span><span>Nightwatch &nbsp; / &nbsp; Local training lab</span></footer>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="application/json" id="shift">@@DATA@@</script>
+<script>@@SCRIPT@@</script>
+</body>
+</html>
